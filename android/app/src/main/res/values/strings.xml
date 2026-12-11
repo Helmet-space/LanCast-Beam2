@@ -60,7 +60,7 @@
     <string name="sender_help">說明：Android 14 會依序要求「錄音」與「錄製或投射螢幕」授權。允許錄音可擷取其他 App 播放的音訊（部分 App 可選擇不被擷取）；拒絕則只投畫面。發送端靜音不影響已擷取音訊，接收端請開音量。投屏期間本應用會在通知列顯示前景服務；點「停止投屏」或通知中的「停止」即可結束。</string>
     <string name="sender_help_banner_title">第一次使用？</string>
     <string name="sender_help_banner_subtitle">查看 3 步設定與常見問題</string>
-    <string name="sender_footer">LanCast Beam2 v1.2.0 · 只在你的局域網內傳輸</string>
+    <string name="sender_footer">LanCast Beam2 v1.3.0 · 只在你的局域網內傳輸</string>
     <string name="sender_port_hint">47821</string>
     <string name="sender_ip_label">接收端 IP</string>
     <string name="receiver_ip_hint">例如 192.168.1.23</string>
@@ -90,7 +90,7 @@
     <string name="help_tips_body">• 接收端保持螢幕常亮，並關閉省電模式。\n• 發送端與接收端盡量靠近路由器，使用 5 GHz Wi-Fi。\n• 投屏前關閉 VPN。\n• 舊設備解碼能力有限，解析度會自動限制在 720p 等級。
 • 音訊使用 PCM16 44.1 kHz 立體聲，約 1.4 Mbps；若 Wi-Fi 較慢，可先只投畫面。
 • 發送端靜音不影響接收端音量；請把 Beam 2 音量調高。</string>
-    <string name="help_footer">LanCast Beam2 v1.2.0 · 為 Samsung Galaxy Beam 2 而設</string>
+    <string name="help_footer">LanCast Beam2 v1.3.0 · 為 Samsung Galaxy Beam 2 而設</string>
     <string name="help_back">返回</string>
     <string name="help_close">關閉</string>
 </resources>

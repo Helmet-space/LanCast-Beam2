@@ -152,6 +152,23 @@ iOS 14+ 連 LAN 需要本地網路權限。ReplayKit 擴充功能不一定能自
 
 主 App 與擴充功能用 `group.com.lancast.screenlink` 共享接收端 IP/埠與狀態。兩個 target 的 entitlements 都必須包含同一個 group；Apple Developer 背景也要建立這個 group。
 
+## 4.5 Windows 發送端
+
+```
+LanCastSender.exe (WinForms)
+ ├─ TCP HELLO/WELCOME
+ ├─ GDI CopyFromScreen → BGRA frames → ffmpeg stdin
+ ├─ FFmpeg h264_mf (Windows Media Foundation, Baseline)
+ │    └─ Annex-B + AUD → H264Parser → VIDEO_CONFIG/VIDEO
+ └─ NAudio WasapiLoopbackCapture → PCM16 → AUDIO_CONFIG/AUDIO
+```
+
+- 使用 Windows 內建 Media Foundation H.264 encoder（`h264_mf`），避免把 libx264 直接連結進應用。
+- GDI 擷取主螢幕，依 WELCOME 限制縮放；4K 螢幕可能低於 30 fps。
+- WASAPI loopback 是系統播放混音，不是麥克風；發送端靜音不影響 receiver 音量。
+- 影片與音訊由 `SenderEngine` 的兩個 callback 寫入同一個 TCP stream，使用 write lock 保證 frame 不交錯。
+- 沒有精確 A/V sync；Windows 版本也不支援多螢幕/指定視窗。
+
 ## 5. 延遲預算（典型 LAN）
 
 | 階段 | 典型 |

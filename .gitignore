@@ -12,6 +12,12 @@ android/.idea/
 .android-home/
 .gradle-home/
 
+# Windows sender build artifacts / downloaded binaries
+windows/build/
+windows/lib/
+windows/tools/
+windows/.cache/
+
 # Build outputs
 dist/
 build/

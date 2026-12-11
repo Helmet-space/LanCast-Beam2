@@ -1,5 +1,13 @@
 # Changelog
 
+## v1.3.0 — Windows sender (2026-12-11)
+
+- 新增 Windows 10/11 發送端（WinForms），免安裝 ZIP。
+- Windows 擷取主螢幕，FFmpeg `h264_mf`（Windows Media Foundation）編碼 H.264 Baseline。
+- Windows 以 NAudio WASAPI loopback 擷取系統播放音訊，經 LanCast PCM16 協議發送。
+- 新增 Windows 建置腳本、NAudio/FFmpeg 第三方授權說明。
+- Android APK 版本同步為 1.3.0（versionCode 4）；接收協議不變。
+
 ## v1.2.0 — Independent audio (2026-12-11)
 
 - 新增獨立音訊：Android 14 以 `AudioPlaybackCapture` 擷取其他 App 播放音訊，iOS 以 ReplayKit `audioApp` 擷取。

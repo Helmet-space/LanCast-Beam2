@@ -29,6 +29,8 @@ TYPE_WELCOME = 2
 TYPE_VIDEO_CONFIG = 3
 TYPE_VIDEO = 4
 TYPE_BYE = 5
+TYPE_AUDIO_CONFIG = 16
+TYPE_AUDIO = 17
 MAX_PAYLOAD = 8 * 1024 * 1024
 
 stop_event = threading.Event()
@@ -82,7 +84,7 @@ def discovery_loop(args):
     sock.close()
 
 
-def handle_client(conn, addr, args, output):
+def handle_client(conn, addr, args, output, audio_output):
     conn.settimeout(30)
     frame_type, payload = read_frame(conn)
     if frame_type != TYPE_HELLO:
@@ -103,6 +105,8 @@ def handle_client(conn, addr, args, output):
 
     frames = 0
     keyframes = 0
+    audio_frames = 0
+    audio_bytes = 0
     started = time.time()
     while not stop_event.is_set():
         frame_type, payload = read_frame(conn)
@@ -132,6 +136,23 @@ def handle_client(conn, addr, args, output):
                 elapsed = max(0.001, time.time() - started)
                 print("[video] frames=%d key=%d fps=%.1f bytes=%d" % (
                     frames, keyframes, frames / elapsed, len(data)), flush=True)
+        elif frame_type == TYPE_AUDIO_CONFIG:
+            if len(payload) < 12:
+                raise ValueError("short audio config")
+            rate, channels, encoding = struct.unpack(">III", payload[:12])
+            print("[audio] config %dHz %dch encoding=%d" % (rate, channels, encoding),
+                  flush=True)
+        elif frame_type == TYPE_AUDIO:
+            if len(payload) < 8:
+                raise ValueError("short audio")
+            pts = struct.unpack(">q", payload[:8])[0]
+            pcm = payload[8:]
+            audio_output.write(pcm)
+            audio_frames += 1
+            audio_bytes += len(pcm)
+            if audio_frames == 1 or audio_frames % 50 == 0:
+                print("[audio] frames=%d bytes=%d pts=%d" % (audio_frames, audio_bytes, pts),
+                      flush=True)
         elif frame_type == TYPE_BYE:
             print("[tcp] BYE", flush=True)
             break
@@ -140,7 +161,7 @@ def handle_client(conn, addr, args, output):
                   flush=True)
 
 
-def tcp_loop(args, output):
+def tcp_loop(args, output, audio_output):
     server = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
     server.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
     server.bind(("", args.port))
@@ -157,7 +178,7 @@ def tcp_loop(args, output):
         print("[tcp] client %s:%d" % addr, flush=True)
         try:
             conn.settimeout(30)
-            handle_client(conn, addr, args, output)
+            handle_client(conn, addr, args, output, audio_output)
         except Exception as exc:
             print("[tcp] client ended: %s" % exc, flush=True)
         finally:
@@ -168,6 +189,7 @@ def tcp_loop(args, output):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--out", default="capture.h264")
+    parser.add_argument("--audio-out", default="capture.pcm")
     parser.add_argument("--port", type=int, default=STREAM_PORT)
     parser.add_argument("--discovery-port", type=int, default=DISCOVERY_PORT)
     parser.add_argument("--seconds", type=float, default=0,
@@ -181,9 +203,10 @@ def main():
     signal.signal(signal.SIGTERM, stop)
 
     output = open(args.out, "wb")
+    audio_output = open(args.audio_out, "wb")
     udp = threading.Thread(target=discovery_loop, args=(args,), daemon=True)
     udp.start()
-    tcp = threading.Thread(target=tcp_loop, args=(args, output), daemon=True)
+    tcp = threading.Thread(target=tcp_loop, args=(args, output, audio_output), daemon=True)
     tcp.start()
 
     if args.seconds > 0:
@@ -198,6 +221,8 @@ def main():
 
     output.flush()
     output.close()
+    audio_output.flush()
+    audio_output.close()
     print("[done] wrote %s" % args.out, flush=True)
 
 

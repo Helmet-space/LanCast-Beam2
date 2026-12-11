@@ -69,6 +69,20 @@ adb logcat -s LanCastReceiver LanCastDecoder LanCastCapture LanCastWriter LanCas
 | I7 | 豎屏/橫屏切換 | 可能短暫中斷/重建；不崩潰 |
 | I8 | 飛航模式後恢復 Wi-Fi | 擴充功能自動重連（1.5 秒重試） |
 
+### 4.5 Windows 發送端
+
+| # | 步驟 | 預期 |
+|---|---|---|
+| W1 | 解壓 `LanCastSender-win64.zip`，執行 `LanCastSender.exe` | 視窗正常開啟，無缺少 DLL |
+| W2 | 輸入 Beam 2 IP，按「開始投屏」 | 連線成功，Beam 2 出現 Windows 桌面 |
+| W3 | 播放 Windows 音樂/影片，勾選系統音訊 | Beam 2 出聲；Windows 靜音不影響接收端音量 |
+| W4 | 取消勾選系統音訊 | 只有畫面，無音訊 |
+| W5 | 4K 螢幕 / 多螢幕 | 只投主螢幕；幀率可能下降 |
+| W6 | Windows 防火牆詢問 | 允許私人網路後可連線 |
+| W7 | 按停止/關閉視窗 | ffmpeg 程序結束，連線關閉 |
+
+> Windows 需要 `ffmpeg.exe` 含 `h264_mf`，且 `NAudio.dll` 與 EXE 同資料夾。
+
 ## 5. 內置使用說明
 
 | # | 步驟 | 預期 |

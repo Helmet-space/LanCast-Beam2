@@ -4,6 +4,7 @@
 
 ![Samsung Galaxy Beam 2](https://img.shields.io/badge/Samsung-Galaxy%20Beam%202%20(SM--G3858)-1428A0?style=flat-square)
 ![Android 4.2+](https://img.shields.io/badge/Android-4.2%2B-3DDC84?style=flat-square&logo=android&logoColor=white)
+![Windows 10/11](https://img.shields.io/badge/Windows-10%2F11-0078D4?style=flat-square&logo=windows&logoColor=white)
 ![License MIT](https://img.shields.io/badge/license-MIT-blue?style=flat-square)
 ![Android CI](https://github.com/Helmet-space/LanCast-Beam2/actions/workflows/android.yml/badge.svg)
 
@@ -13,7 +14,7 @@
 
 LanCast 是一套「新手機 → 舊 Android 顯示器」的局域網投屏工具，特別針對 **Samsung Galaxy Beam 2** 的 480×800 螢幕與內建投影機最佳化：
 
-- **發送端**：Android 14（Android 5.0+ 理論上可用）或 iOS 26（ReplayKit）。
+- **發送端**：Android 14（Android 5.0+ 理論上可用）、iOS 26（ReplayKit）或 Windows 10/11。
 - **接收端**：Samsung Galaxy Beam 2 / Android 4.2（API 17），使用 MediaCodec 硬解 H.264 並顯示在 SurfaceView。
 - **網路**：同一 Wi-Fi / 局域網，TCP 傳輸，UDP 廣播發現；不需要網際網路、不需要雲端。
 
@@ -23,10 +24,11 @@ LanCast 是一套「新手機 → 舊 Android 顯示器」的局域網投屏工�
 
 - Android 14 使用 MediaProjection + MediaCodec Surface 編碼 H.264 Baseline，經 TCP 發送。
 - iOS 26 使用 ReplayKit Broadcast Upload Extension + VideoToolbox 硬體編碼，經 TCP 發送。
-- 獨立音訊：Android 14 以 `AudioPlaybackCapture` 擷取其他 App 播放音訊，iOS 以 ReplayKit `audioApp` 擷取；轉為 PCM16 後由 Beam 2 的 `AudioTrack` 播放。發送端靜音不影響接收端音量（實際仍依 App/裝置音訊政策）。
+- 獨立音訊：Android 14 以 `AudioPlaybackCapture` 擷取其他 App 播放音訊，iOS 以 ReplayKit `audioApp` 擷取，Windows 以 WASAPI loopback 擷取；轉為 PCM16 後由 Beam 2 的 `AudioTrack` 播放。發送端靜音不影響接收端音量（實際仍依 App/裝置音訊政策）。
 - Beam 2 接收端自動監聽、UDP 廣播發現、MediaCodec 解碼、等比例全螢幕顯示。
 - 接收端會按實際螢幕（Beam 2 為 480×800）回報 `maxDim` / `maxPixels`，發送端自動降低編碼負擔。
 - 發送端可手動輸入 IP，也可掃描同一局域網的接收端。
+- **Windows 發送端**：WinForms + FFmpeg `h264_mf`，主螢幕 + WASAPI 系統音訊，免安裝執行。
 - 內置「使用說明」：3 步快速開始、iPhone 步驟、連線檢查、常見問題與小技巧。
 - 新版介面：接收端沉浸式狀態列／自動隱藏控制卡；發送端步驟進度、裝置清單、狀態卡與說明入口。
 - 斷線自動回到等待狀態；發送端網路堆積時丟幀並等待下一個 IDR，避免延遲越積越大。
@@ -79,6 +81,7 @@ Android 14 / iOS 26                          Android 4.2 receiver
 .
 ├─ android/                 Android Gradle 工程（minSdk 17，targetSdk 35）
 ├─ ios/                     XcodeGen 工程（App + Broadcast Upload Extension）
+├─ windows/                 Windows 10/11 發送端（WinForms + FFmpeg + NAudio）
 ├─ .github/workflows/       GitHub Actions Android 建置
 ├─ docs/
 │  ├─ BEAM2.md              Beam 2 專屬設定與投影技巧
@@ -122,6 +125,22 @@ adb install -r lancast-debug.apk
 ```
 
 > Android 4.2 的 `adb` 可能需要較舊的 platform-tools；Android SDK 35 的 adb 仍可與 4.2 通訊，但部分 OEM 驅動需要手動安裝。
+
+## Windows 發送端
+
+Windows 10/11 可直接使用免安裝版：
+
+1. 下載 [LanCastSender-win64.zip](https://github.com/Helmet-space/LanCast-Beam2/releases/latest/download/LanCastSender-win64.zip)
+2. 解壓縮，執行 `LanCastSender.exe`
+3. 輸入 Beam 2 的 IP，按「開始投屏」
+
+Windows 版包含 `ffmpeg.exe` 與 `NAudio.dll`；使用主螢幕 + WASAPI 系統音訊。詳細說明與自行建置方式見 [windows/README.md](windows/README.md)。
+
+```powershell
+cd windows
+Set-ExecutionPolicy -Scope Process Bypass
+.\build.ps1
+```
 
 ## 建置 iOS（需要 macOS + Xcode）
 
@@ -173,6 +192,7 @@ iOS 的系統級螢幕錄製只能透過 ReplayKit Broadcast Upload Extension �
 - **旋轉**：發送端在投屏開始時決定解碼尺寸；旋轉後請停止並重新開始。iOS 擴充功能在尺寸變化時會重建編碼器，但接收端重配可能中斷 1–2 秒。
 - **音訊來源限制**：Android 只擷取允許 playback capture 的 App；通話、受 DRM 保護或 `allowAudioPlaybackCapture=false` 的音訊不會被擷取。iOS 只處理 ReplayKit 提供的 `audioApp`。
 - **A/V sync**：v1 沒有精確同步；Beam 2 解碼器較慢時，聲音可能領先畫面。
+- **Windows 限制**：只擷取主螢幕；4K 全螢幕可能低於 30 fps；需要 FFmpeg `h264_mf` 與 NAudio；執行檔未簽章，SmartScreen 可能警告。
 - **音訊頻寬**：PCM16 44.1 kHz stereo 約 1.41 Mbps；Wi-Fi 較慢時可只投畫面。
 - **安全**：無加密/認證；不要在不可信網路使用。建議僅在家庭/實驗室 LAN。
 - **iOS 本地網路權限**：必須允許；否則擴充功能無法連線。先在主 App 點「測試接收端連線」。

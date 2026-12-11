@@ -1,0 +1,32 @@
+name: Windows Sender
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "windows/**"
+      - ".github/workflows/windows.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Build Windows sender
+        shell: powershell
+        run: |
+          Set-ExecutionPolicy -Scope Process Bypass
+          .\windows\build.ps1
+
+      - name: Upload ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: LanCastSender-win64
+          path: dist/LanCastSender-win64.zip
+          if-no-files-found: error
