@@ -5,6 +5,7 @@
 ![Samsung Galaxy Beam 2](https://img.shields.io/badge/Samsung-Galaxy%20Beam%202%20(SM--G3858)-1428A0?style=flat-square)
 ![Android 4.2+](https://img.shields.io/badge/Android-4.2%2B-3DDC84?style=flat-square&logo=android&logoColor=white)
 ![License MIT](https://img.shields.io/badge/license-MIT-blue?style=flat-square)
+![Android CI](https://github.com/Helmet-space/LanCast-Beam2/actions/workflows/android.yml/badge.svg)
 
 > 非官方社群專案，與 Samsung 無任何隸屬或背書關係。Samsung、Galaxy Beam 為其各自權利人的商標。
 
