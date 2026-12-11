@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Drawing;
 using System.Drawing.Drawing2D;
@@ -31,16 +32,20 @@ namespace LanCastSender
         private Thread errorThread;
         private H264Parser parser;
         private LoopbackAudioCapture audioCapture;
+        private BlockingCollection<AudioPacket> audioQueue;
+        private Thread audioThread;
+        private int audioDelayMs = 500;
         private int targetWidth;
         private int targetHeight;
         private bool audioEnabled;
         private int videoBitrate;
 
-        public void Start(string host, int port, bool audio)
+        public void Start(string host, int port, bool audio, int delayMs)
         {
             if (running) return;
             running = true;
             audioEnabled = audio;
+            audioDelayMs = Math.Max(0, Math.Min(1500, delayMs));
             worker = new Thread(delegate() { Run(host, port); });
             worker.IsBackground = true;
             worker.Name = "LanCastSender";
@@ -57,6 +62,7 @@ namespace LanCastSender
                 audioCapture.Stop();
                 audioCapture = null;
             }
+            CancelAudioQueue();
         }
 
         private void Run(string host, int port)
@@ -123,6 +129,7 @@ namespace LanCastSender
                     audioCapture.Stop();
                     audioCapture = null;
                 }
+                CancelAudioQueue();
                 if (!failed) State("stopped");
             }
         }
@@ -185,6 +192,7 @@ namespace LanCastSender
         private void StartAudio()
         {
             if (!audioEnabled) return;
+            audioQueue = new BlockingCollection<AudioPacket>(200);
             audioCapture = new LoopbackAudioCapture();
             audioCapture.OnLog = Log;
             audioCapture.OnConfig = delegate(int rate, int channels)
@@ -203,17 +211,83 @@ namespace LanCastSender
             audioCapture.OnData = delegate(byte[] pcm, long ptsUs)
             {
                 if (!running || stream == null) return;
+                if (audioDelayMs <= 0)
+                {
+                    SendAudioPacket(pcm, ptsUs);
+                    return;
+                }
+                AudioPacket packet = new AudioPacket();
+                packet.Data = pcm;
+                packet.PtsUs = ptsUs;
+                packet.DueTicks = Stopwatch.GetTimestamp()
+                    + (long)(audioDelayMs / 1000.0 * Stopwatch.Frequency);
+                if (!audioQueue.TryAdd(packet))
+                {
+                    AudioPacket dropped;
+                    audioQueue.TryTake(out dropped);
+                    audioQueue.TryAdd(packet);
+                }
+            };
+            audioThread = new Thread(AudioSenderLoop);
+            audioThread.IsBackground = true;
+            audioThread.Name = "LanCastAudioDelay";
+            audioThread.Start();
+            audioCapture.Start();
+            Log("Audio delay: " + audioDelayMs + " ms");
+        }
+
+        private void AudioSenderLoop()
+        {
+            while (running)
+            {
+                AudioPacket packet;
                 try
                 {
-                    lock (writeLock)
-                    {
-                        LanCastProtocol.WriteFrame(stream, LanCastProtocol.TypeAudio,
-                            LanCastProtocol.BuildAudioPayload(ptsUs, pcm));
-                    }
+                    if (!audioQueue.TryTake(out packet, 500)) continue;
                 }
-                catch (Exception ex) { Log("Audio send failed: " + ex.Message); }
-            };
-            audioCapture.Start();
+                catch (InvalidOperationException)
+                {
+                    break;
+                }
+                while (running)
+                {
+                    long waitTicks = packet.DueTicks - Stopwatch.GetTimestamp();
+                    if (waitTicks <= 0) break;
+                    int waitMs = (int)(waitTicks * 1000L / Stopwatch.Frequency);
+                    if (waitMs < 1) waitMs = 1;
+                    Thread.Sleep(Math.Min(waitMs, 50));
+                }
+                if (!running) break;
+                SendAudioPacket(packet.Data, packet.PtsUs);
+            }
+        }
+
+        private void SendAudioPacket(byte[] pcm, long ptsUs)
+        {
+            if (!running || stream == null) return;
+            try
+            {
+                lock (writeLock)
+                {
+                    LanCastProtocol.WriteFrame(stream, LanCastProtocol.TypeAudio,
+                        LanCastProtocol.BuildAudioPayload(ptsUs, pcm));
+                }
+            }
+            catch (Exception ex) { Log("Audio send failed: " + ex.Message); }
+        }
+
+        private void CancelAudioQueue()
+        {
+            if (audioQueue != null)
+            {
+                try { audioQueue.CompleteAdding(); } catch { }
+            }
+            if (audioThread != null && audioThread != Thread.CurrentThread)
+            {
+                audioThread.Join(600);
+                audioThread = null;
+            }
+            audioQueue = null;
         }
 
         private void CaptureLoop()
@@ -429,6 +503,13 @@ namespace LanCastSender
         private static int Even(int value)
         {
             return value <= 2 ? 2 : (value & ~1);
+        }
+
+        private sealed class AudioPacket
+        {
+            public byte[] Data;
+            public long PtsUs;
+            public long DueTicks;
         }
     }
 }

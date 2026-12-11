@@ -9,6 +9,7 @@ namespace LanCastSender
         private readonly TextBox hostBox;
         private readonly NumericUpDown portBox;
         private readonly CheckBox audioBox;
+        private readonly NumericUpDown delayBox;
         private readonly Button startButton;
         private readonly Button stopButton;
         private readonly Label statusLabel;
@@ -74,12 +75,35 @@ namespace LanCastSender
             Controls.Add(portBox);
 
             audioBox = new CheckBox();
-            audioBox.Text = "轉發 Windows 系統音訊（WASAPI loopback）";
+            audioBox.Text = "轉發 Windows 系統音訊";
             audioBox.ForeColor = Color.FromArgb(51, 65, 85);
             audioBox.AutoSize = true;
             audioBox.Checked = true;
-            audioBox.Location = new Point(24, 196);
+            audioBox.Location = new Point(24, 199);
             Controls.Add(audioBox);
+
+            Label delayLabel = new Label();
+            delayLabel.Text = "音訊延遲";
+            delayLabel.ForeColor = Color.FromArgb(51, 65, 85);
+            delayLabel.AutoSize = true;
+            delayLabel.Location = new Point(278, 200);
+            Controls.Add(delayLabel);
+
+            delayBox = new NumericUpDown();
+            delayBox.Bounds = new Rectangle(370, 196, 110, 30);
+            delayBox.Minimum = 0;
+            delayBox.Maximum = 1500;
+            delayBox.Increment = 50;
+            delayBox.Value = 500;
+            delayBox.Font = new Font("Segoe UI", 9F);
+            Controls.Add(delayBox);
+
+            Label msLabel = new Label();
+            msLabel.Text = "ms";
+            msLabel.ForeColor = Color.FromArgb(100, 116, 139);
+            msLabel.AutoSize = true;
+            msLabel.Location = new Point(486, 200);
+            Controls.Add(msLabel);
 
             startButton = new Button();
             startButton.Text = "開始投屏";
@@ -120,7 +144,7 @@ namespace LanCastSender
             Controls.Add(logBox);
 
             Label footer = new Label();
-            footer.Text = "Windows 10/11 · ffmpeg.exe 與 NAudio.dll 必須和此程式放在同一資料夾";
+            footer.Text = "Windows 10/11 · 音訊延遲預設 500ms · ffmpeg.exe / NAudio.dll 需同資料夾";
             footer.ForeColor = Color.FromArgb(148, 163, 184);
             footer.AutoSize = true;
             footer.Location = new Point(24, 474);
@@ -150,8 +174,9 @@ namespace LanCastSender
             hostBox.Enabled = false;
             portBox.Enabled = false;
             audioBox.Enabled = false;
+            delayBox.Enabled = false;
             statusLabel.Text = "正在連線到 " + host + ":" + portBox.Value + "…";
-            engine.Start(host, (int)portBox.Value, audioBox.Checked);
+            engine.Start(host, (int)portBox.Value, audioBox.Checked, (int)delayBox.Value);
         }
 
         private void StopClicked(object sender, EventArgs e)
@@ -201,6 +226,7 @@ namespace LanCastSender
             hostBox.Enabled = true;
             portBox.Enabled = true;
             audioBox.Enabled = true;
+            delayBox.Enabled = true;
         }
 
         private void EngineLog(string message)

@@ -132,7 +132,8 @@ Windows 10/11 可直接使用免安裝版：
 
 1. 下載 [LanCastSender-win64.zip](https://github.com/Helmet-space/LanCast-Beam2/releases/latest/download/LanCastSender-win64.zip)
 2. 解壓縮，執行 `LanCastSender.exe`
-3. 輸入 Beam 2 的 IP，按「開始投屏」
+3. 輸入 Beam 2 的 IP；「音訊延遲」預設 500 ms，若聲音比畫面快就調高，聲音比畫面慢就調低
+4. 按「開始投屏」
 
 Windows 版包含 `ffmpeg.exe` 與 `NAudio.dll`；使用主螢幕 + WASAPI 系統音訊。詳細說明與自行建置方式見 [windows/README.md](windows/README.md)。
 

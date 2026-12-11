@@ -16,7 +16,7 @@
 1. 在 Beam 2 記下顯示的 `IP:47821`。
 2. 執行 `LanCastSender.exe`。
 3. 輸入 Beam 2 IP，確認連接埠 `47821`。
-4. 可勾選「轉發 Windows 系統音訊」。
+4. 可勾選「轉發 Windows 系統音訊」；「音訊延遲」預設 500 ms，若聲音比畫面快就調高，聲音比畫面慢就調低。
 5. 按「開始投屏」。第一次 Windows 防火牆可能會詢問，請允許私人網路。
 6. 停止：按「停止」或關閉視窗。
 
@@ -56,7 +56,7 @@ Set-ExecutionPolicy -Scope Process Bypass
 - `h264_mf` 需要 Windows Media Foundation H.264 encoder；少數精簡版 Windows 可能沒有。若啟動失敗，可改用含 `h264_mf` 的 FFmpeg build。
 - 音訊是 **系統播放 loopback**，不是麥克風；通話/DRM 音訊可能不會被 WASAPI loopback 取得。
 - 發送端靜音或音量 0 不會直接讓接收端靜音；Beam 2 音量仍需開啟。
-- v1 沒有精確 A/V sync。
+- v1 沒有精確 A/V sync；Windows 版提供 0–1500 ms 音訊延遲滑桿，預設 500 ms，可依 Beam 2 實際延遲微調。
 - 執行檔未做程式碼簽章，Windows SmartScreen 可能顯示警告；可選「更多資訊 → 仍要執行」。
 - 防火牆需允許 `LanCastSender.exe` 的私人網路 TCP 連線（只主動連出，通常不需要 inbound 規則）。
 

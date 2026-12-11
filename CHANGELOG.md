@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.3.1 — Windows A/V sync (2026-12-11)
+
+- Windows 發送端新增「音訊延遲」設定（0–1500 ms，預設 500 ms），用來補償 Beam 2 的 H.264 解碼延遲。
+- 修正 Windows 音訊 delay queue 只等待 100 ms 就送出的問題；現在會等待完整設定時間。
+- 仍保留 Windows 1.0.0 的功能：主螢幕、WASAPI loopback、H.264 `h264_mf`、PCM16。
+
 ## v1.3.0 — Windows sender (2026-12-11)
 
 - 新增 Windows 10/11 發送端（WinForms），免安裝 ZIP。
