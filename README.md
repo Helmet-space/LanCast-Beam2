@@ -7,6 +7,8 @@
 ![License MIT](https://img.shields.io/badge/license-MIT-blue?style=flat-square)
 ![Android CI](https://github.com/Helmet-space/LanCast-Beam2/actions/workflows/android.yml/badge.svg)
 
+**下載：** [最新 APK / Release](https://github.com/Helmet-space/LanCast-Beam2/releases/latest)
+
 > 非官方社群專案，與 Samsung 無任何隸屬或背書關係。Samsung、Galaxy Beam 為其各自權利人的商標。
 
 LanCast 是一套「新手機 → 舊 Android 顯示器」的局域網投屏工具，特別針對 **Samsung Galaxy Beam 2** 的 480×800 螢幕與內建投影機最佳化：
