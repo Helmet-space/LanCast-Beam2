@@ -82,7 +82,7 @@ Android 14 / iOS 26                          Android 4.2 receiver
 ├─ android/                 Android Gradle 工程（minSdk 17，targetSdk 35）
 ├─ ios/                     XcodeGen 工程（App + Broadcast Upload Extension）
 ├─ windows/                 Windows 10/11 發送端（WinForms + FFmpeg + NAudio）
-├─ .github/workflows/       GitHub Actions Android 建置
+├─ .github/workflows/       GitHub Actions Android / Windows 建置
 ├─ docs/
 │  ├─ BEAM2.md              Beam 2 專屬設定與投影技巧
 │  ├─ PROTOCOL.md
