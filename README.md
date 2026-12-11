@@ -14,7 +14,7 @@
 
 LanCast 是一套「新手機 → 舊 Android 顯示器」的局域網投屏工具，特別針對 **Samsung Galaxy Beam 2** 的 480×800 螢幕與內建投影機最佳化：
 
-- **發送端**：Android 14（Android 5.0+ 理論上可用）、iOS 26（ReplayKit）或 Windows 10/11。
+- **發送端**：Android （Android 5.0+ 理論上可用）、iOS 26（ReplayKit）或 Windows 10/11。
 - **接收端**：Samsung Galaxy Beam 2 / Android 4.2（API 17），使用 MediaCodec 硬解 H.264 並顯示在 SurfaceView。
 - **網路**：同一 Wi-Fi / 局域網，TCP 傳輸，UDP 廣播發現；不需要網際網路、不需要雲端。
 
