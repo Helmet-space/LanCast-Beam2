@@ -36,9 +36,11 @@ adb logcat -s LanCastReceiver LanCastDecoder LanCastCapture LanCastWriter LanCas
 | R1 | 4.2 開啟 LanCast | 顯示本機 IP:47821，狀態「等待發送端連線」 |
 | R1b | 在 Beam 2 上連線 | WELCOME 的 `maxDim=800`、`maxPixels=384000`；發送端編碼尺寸不超過 480×800 等級 |
 | R2 | 在 PC 執行 `python tools/probe_receiver.py` 的相反：用 `nc` 連 47821 | 連線被接受；不崩潰 |
-| R3 | 旋轉 4.2 螢幕 | Activity 重建，伺服器重新監聽，無崩潰 |
+| R3 | 旋轉 4.2 螢幕 | `configChanges` 不重建 Activity；伺服器不中斷，畫面保持比例 |
 | R4 | 按 Home 再回來 | 重新監聽，IP 仍正確 |
 | R5 | 用另一臺手機 ping 4.2 IP | 可通 |
+| R6 | 按右上「橫向」 | 轉成 800×480 橫向；連線與解碼不中斷 |
+| R7 | 再按「直向」 | 回到 480×800；必要時等 1–2 秒 keyframe |
 
 ## 3. Android 14 發送端
 

@@ -25,7 +25,7 @@ LanCast 是一套「新手機 → 舊 Android 顯示器」的局域網投屏工�
 - Android 14 使用 MediaProjection + MediaCodec Surface 編碼 H.264 Baseline，經 TCP 發送。
 - iOS 26 使用 ReplayKit Broadcast Upload Extension + VideoToolbox 硬體編碼，經 TCP 發送。
 - 獨立音訊：Android 14 以 `AudioPlaybackCapture` 擷取其他 App 播放音訊，iOS 以 ReplayKit `audioApp` 擷取，Windows 以 WASAPI loopback 擷取；轉為 PCM16 後由 Beam 2 的 `AudioTrack` 播放。發送端靜音不影響接收端音量（實際仍依 App/裝置音訊政策）。
-- Beam 2 接收端自動監聽、UDP 廣播發現、MediaCodec 解碼、等比例全螢幕顯示。
+- Beam 2 接收端自動監聽、UDP 廣播發現、MediaCodec 解碼、等比例全螢幕顯示；上方「橫向／直向」按鈕可在投屏中旋轉畫面。
 - 接收端會按實際螢幕（Beam 2 為 480×800）回報 `maxDim` / `maxPixels`，發送端自動降低編碼負擔。
 - 發送端可手動輸入 IP，也可掃描同一局域網的接收端。
 - **Windows 發送端**：WinForms + FFmpeg `h264_mf`，主螢幕 + WASAPI 系統音訊，免安裝執行。

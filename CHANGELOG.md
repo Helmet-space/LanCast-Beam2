@@ -1,5 +1,12 @@
 # Changelog
 
+## v1.3.2 — Receiver landscape toggle (2026-12-11)
+
+- 接收端上方新增「橫向／直向」按鈕，可在投屏中直接把 Beam 2 畫面轉成橫向（800×480），適合 Windows／16:9 內容。
+- 旋轉時使用 `configChanges` 不重建 Activity，接收服務與連線不會中斷；保留影片比例，Surface 重建後自動恢復。
+- 方向選擇會記住，下次開啟接收端沿用。
+- Android APK 版本 1.3.2（versionCode 5）。
+
 ## v1.3.1 — Windows A/V sync (2026-12-11)
 
 - Windows 發送端新增「音訊延遲」設定（0–1500 ms，預設 500 ms），用來補償 Beam 2 的 H.264 解碼延遲。

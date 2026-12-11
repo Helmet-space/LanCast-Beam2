@@ -2,6 +2,8 @@ package com.lancast.screenlink;
 
 import android.app.Activity;
 import android.content.Intent;
+import android.content.pm.ActivityInfo;
+import android.content.res.Configuration;
 import android.content.SharedPreferences;
 import android.os.Build;
 import android.os.Bundle;
@@ -29,6 +31,7 @@ public final class MainActivity extends Activity implements ReceiverServer.Liste
         VideoDecoder.Listener, SurfaceHolder.Callback {
     private static final String PREFS = "lancast";
     private static final String PREF_HELP_SEEN = "help_seen";
+    private static final String PREF_LANDSCAPE = "landscape";
 
     private ReceiverServer server;
     private VideoDecoder decoder;
@@ -45,6 +48,7 @@ public final class MainActivity extends Activity implements ReceiverServer.Liste
     private TextView firstRunHint;
     private Button sendButton;
     private Button restartButton;
+    private Button orientationButton;
     private Button helpButton;
 
     private final Handler uiHandler = new Handler(Looper.getMainLooper());
@@ -56,11 +60,21 @@ public final class MainActivity extends Activity implements ReceiverServer.Liste
     };
     private boolean hasVideo;
     private boolean helpSeen;
+    private boolean landscape;
+    private int videoWidth;
+    private int videoHeight;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        boolean landscapePref = getSharedPreferences(PREFS, MODE_PRIVATE)
+                .getBoolean(PREF_LANDSCAPE, false);
+        landscape = landscapePref
+                || getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE;
+        if (landscapePref) {
+            setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE);
+        }
         setContentView(R.layout.activity_main);
 
         rootView = findViewById(R.id.root);
@@ -76,6 +90,7 @@ public final class MainActivity extends Activity implements ReceiverServer.Liste
         firstRunHint = (TextView) findViewById(R.id.first_run_hint);
         sendButton = (Button) findViewById(R.id.send_button);
         restartButton = (Button) findViewById(R.id.restart_button);
+        orientationButton = (Button) findViewById(R.id.orientation_button);
         helpButton = (Button) findViewById(R.id.help_button);
 
         surfaceView.getHolder().addCallback(this);
@@ -123,6 +138,13 @@ public final class MainActivity extends Activity implements ReceiverServer.Liste
                 restartReceiver();
             }
         });
+        orientationButton.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                toggleOrientation();
+            }
+        });
+        updateOrientationButton();
         helpButton.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -159,9 +181,35 @@ public final class MainActivity extends Activity implements ReceiverServer.Liste
 
     private void restartReceiver() {
         decoder.reset();
+        videoWidth = 0;
+        videoHeight = 0;
         videoContainer.setAspectRatio(0, 0);
         hasVideo = false;
         startReceiver();
+        enterImmersive();
+    }
+
+    private void toggleOrientation() {
+        landscape = !landscape;
+        getSharedPreferences(PREFS, MODE_PRIVATE).edit()
+                .putBoolean(PREF_LANDSCAPE, landscape).apply();
+        setRequestedOrientation(landscape
+                ? ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+                : ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
+        updateOrientationButton();
+    }
+
+    private void updateOrientationButton() {
+        if (orientationButton == null) return;
+        orientationButton.setText(landscape
+                ? R.string.receiver_portrait : R.string.receiver_landscape);
+    }
+
+    @Override
+    public void onConfigurationChanged(Configuration newConfig) {
+        super.onConfigurationChanged(newConfig);
+        landscape = newConfig.orientation == Configuration.ORIENTATION_LANDSCAPE;
+        updateOrientationButton();
         enterImmersive();
     }
 
@@ -283,6 +331,9 @@ public final class MainActivity extends Activity implements ReceiverServer.Liste
         if (decoder != null) {
             decoder.setSurface(holder.getSurface());
         }
+        if (videoWidth > 0 && videoHeight > 0) {
+            videoContainer.setAspectRatio(videoWidth, videoHeight);
+        }
     }
 
     @Override
@@ -294,7 +345,8 @@ public final class MainActivity extends Activity implements ReceiverServer.Liste
         if (decoder != null) {
             decoder.setSurface(null);
         }
-        videoContainer.setAspectRatio(0, 0);
+        // Keep the last aspect ratio: a rotation can destroy/recreate the
+        // SurfaceView without sending a new VIDEO_CONFIG.
     }
 
     @Override
@@ -328,6 +380,8 @@ public final class MainActivity extends Activity implements ReceiverServer.Liste
         setTopStatus(R.string.receiver_top_waiting, R.drawable.bg_dot_waiting);
         emptyState.setVisibility(View.VISIBLE);
         hasVideo = false;
+        videoWidth = 0;
+        videoHeight = 0;
         showControls(false);
         videoContainer.setAspectRatio(0, 0);
         firstRunHint.setVisibility(helpSeen ? View.GONE : View.VISIBLE);
@@ -345,6 +399,8 @@ public final class MainActivity extends Activity implements ReceiverServer.Liste
 
     @Override
     public void onVideoSize(int width, int height) {
+        videoWidth = width;
+        videoHeight = height;
         videoContainer.setAspectRatio(width, height);
         statusView.setText(getString(R.string.receiver_receiving, width, height));
         statusDetailView.setText(R.string.receiver_keep_awake);
