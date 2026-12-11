@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="black">#FF000000</color>
+    <color name="lancast_blue">#FF2563EB</color>
+
+    <color name="lc_bg_light">#F4F6FB</color>
+    <color name="lc_surface">#FFFFFFFF</color>
+    <color name="lc_ink">#0F172A</color>
+    <color name="lc_text_secondary">#64748B</color>
+    <color name="lc_text_muted">#94A3B8</color>
+    <color name="lc_stroke_light">#E2E8F0</color>
+    <color name="lc_primary">#2563EB</color>
+    <color name="lc_primary_dark">#1D4ED8</color>
+    <color name="lc_sky">#0EA5E9</color>
+    <color name="lc_success">#22C55E</color>
+    <color name="lc_warning">#F59E0B</color>
+    <color name="lc_error">#EF4444</color>
+    <color name="lc_dark_bg">#070B14</color>
+    <color name="lc_dark_surface">#141C2B</color>
+    <color name="lc_text_on_dark">#F8FAFC</color>
+    <color name="lc_text_muted_dark">#94A3B8</color>
+    <color name="lc_white">#FFFFFFFF</color>
+</resources>

@@ -1,0 +1,28 @@
+# Gradle / Android
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+android/.idea/
+*.iml
+
+# Portable toolchain used during development
+.toolchain/
+.android-sdk/
+.android-home/
+.gradle-home/
+
+# Build outputs
+dist/
+build/
+capture.h264
+
+# Python
+__pycache__/
+*.pyc
+
+# OS/editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
