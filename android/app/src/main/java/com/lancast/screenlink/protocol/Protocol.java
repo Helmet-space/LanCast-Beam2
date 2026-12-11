@@ -31,8 +31,11 @@ public final class Protocol {
     public static final int TYPE_VIDEO_CONFIG = 3;
     public static final int TYPE_VIDEO = 4;
     public static final int TYPE_BYE = 5;
+    public static final int TYPE_AUDIO_CONFIG = 16;
+    public static final int TYPE_AUDIO = 17;
 
     public static final int VIDEO_FLAG_KEYFRAME = 1;
+    public static final int AUDIO_ENCODING_PCM16 = 1;
 
     public static final String DISCOVER_QUERY = "LANCAST/1 DISCOVER";
     public static final String OFFER_PREFIX = "LANCAST/1 OFFER ";
@@ -146,6 +149,51 @@ public final class Protocol {
 
     public static byte[] buildBye(String reason) {
         return ("{\"reason\":" + quote(reason) + "}").getBytes(UTF8);
+    }
+
+    /**
+     * Audio config: sampleRate(4), channels(4), encoding(4). v1 encoding is
+     * {@link #AUDIO_ENCODING_PCM16} (interleaved little-endian 16-bit PCM).
+     */
+    public static byte[] buildAudioConfig(int sampleRate, int channels, int encoding) {
+        byte[] out = new byte[12];
+        putInt(out, 0, sampleRate);
+        putInt(out, 4, channels);
+        putInt(out, 8, encoding);
+        return out;
+    }
+
+    public static AudioConfig parseAudioConfig(byte[] payload) throws IOException {
+        if (payload.length < 12) {
+            throw new IOException("Audio config too short");
+        }
+        int sampleRate = getInt(payload, 0);
+        int channels = getInt(payload, 4);
+        int encoding = getInt(payload, 8);
+        if (sampleRate < 8000 || sampleRate > 48000 || channels < 1 || channels > 2
+                || encoding != AUDIO_ENCODING_PCM16) {
+            throw new IOException("Unsupported audio config: " + sampleRate + "Hz/"
+                    + channels + "ch/" + encoding);
+        }
+        return new AudioConfig(sampleRate, channels, encoding);
+    }
+
+    /** Audio payload: ptsUs(8) followed by interleaved PCM16LE bytes. */
+    public static byte[] buildAudioPayload(long ptsUs, byte[] data) {
+        byte[] out = new byte[8 + data.length];
+        putLong(out, 0, ptsUs);
+        System.arraycopy(data, 0, out, 8, data.length);
+        return out;
+    }
+
+    public static AudioFrame parseAudioPayload(byte[] payload) throws IOException {
+        if (payload.length < 8) {
+            throw new IOException("Audio frame too short");
+        }
+        long pts = getLong(payload, 0);
+        byte[] data = new byte[payload.length - 8];
+        System.arraycopy(payload, 8, data, 0, data.length);
+        return new AudioFrame(pts, data);
     }
 
     /** Minimal JSON string escaping, enough for the short control fields we send. */

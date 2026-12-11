@@ -24,7 +24,13 @@ final class SampleHandler: RPBroadcastSampleHandler {
 
     override func processSampleBuffer(_ sampleBuffer: CMSampleBuffer,
                                       with sampleBufferType: RPSampleBufferType) {
-        guard sampleBufferType == .video else { return }
-        pipeline.handle(sampleBuffer)
+        switch sampleBufferType {
+        case .video:
+            pipeline.handle(sampleBuffer)
+        case .audioApp:
+            pipeline.handleAudio(sampleBuffer)
+        default:
+            break
+        }
     }
 }

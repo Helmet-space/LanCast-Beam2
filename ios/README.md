@@ -3,7 +3,7 @@
 iOS 的系統級螢幕錄製只能由 **ReplayKit Broadcast Upload Extension** 完成。這個目錄提供：
 
 - `LanCast`：SwiftUI 主 App，設定接收端 IP、測試連線、啟動系統廣播選擇器。
-- `BroadcastUploadExtension`：ReplayKit 擴展，VideoToolbox 硬體編碼 H.264，Network.framework TCP 發送。
+- `BroadcastUploadExtension`：ReplayKit 擴展，VideoToolbox 硬體編碼 H.264，AudioPCMConverter 轉 PCM16，Network.framework TCP 發送。
 - `Shared/SharedConfig.swift`：主 App 與擴展共享的 App Group 設定。
 
 > 本工程尚未在 macOS/Xcode 上編譯，也尚未在真實 iPhone 上執行。請按以下步驟在 Xcode 中修正簽名/編譯問題。
@@ -80,7 +80,10 @@ open LanCast.xcodeproj
 - ReplayKit 提供原生解析度（常見 >3 MP）；`H264Encoder` 用 `VTPixelTransferSession` 縮放到 ≤1280 長邊、≤921600 像素、≤3600 macroblocks，符合 Android 4.2 常見的 H.264 Level 3.1。
 - VideoToolbox 輸出 AVCC；發送前轉成 Annex-B，Android MediaCodec 才能解。
 - SPS/PPS 從 `CMVideoFormatDescriptionGetH264ParameterSetAtIndex` 提取，前置 `00 00 00 01` 後作為 `VIDEO_CONFIG` 發送。
-- TCP 有界隊列（8 幀）；網絡塞車時清空待發隊列並等 IDR。
+- TCP 有界隊列：video 8 幀、audio 24 塊；網絡塞車時 video 清空等 IDR，audio 丟最舊的一塊。
+- `audioApp` 經 `AudioPCMConverter` 轉成 interleaved PCM16LE（44.1/48 kHz、mono/stereo），使用 v1 `AUDIO_CONFIG`/`AUDIO` 發送。`showsMicrophoneButton=false`，不擷取麥克風。
+- 發送端靜音不應影響 ReplayKit `audioApp`；接收端仍有自己的音量。實際仍依 App/Apple 音訊政策。
+- iOS 音訊尚未在真機驗證；若 `audioApp` 沒有 sample buffer，會自動只送畫面。
 - 擴展記憶體上限約 50 MB：最多 3 幀待編碼，像素緩衝池 3 個，不保留歷史。
 
 ## 7. 常見問題

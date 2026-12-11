@@ -1,3 +1,5 @@
+import com.lancast.screenlink.protocol.AudioConfig;
+import com.lancast.screenlink.protocol.AudioFrame;
 import com.lancast.screenlink.protocol.Protocol;
 import com.lancast.screenlink.protocol.VideoConfig;
 import com.lancast.screenlink.protocol.VideoFrame;
@@ -16,6 +18,7 @@ public final class ProtocolSelfTest {
         frameRoundTrip();
         videoConfigRoundTrip();
         videoFrameRoundTrip();
+        audioRoundTrip();
         byeFrame();
         System.out.println("ALL PROTOCOL TESTS PASSED (" + assertions + " assertions)");
     }
@@ -54,6 +57,21 @@ public final class ProtocolSelfTest {
 
         byte[] noKey = Protocol.buildVideoPayload(42L, false, new byte[]{1});
         check(!Protocol.parseVideoPayload(noKey).keyframe, "non-key flag");
+    }
+
+    private static void audioRoundTrip() throws Exception {
+        byte[] configPayload = Protocol.buildAudioConfig(44100, 2,
+                Protocol.AUDIO_ENCODING_PCM16);
+        AudioConfig config = Protocol.parseAudioConfig(configPayload);
+        check(config.sampleRate == 44100, "audio sample rate");
+        check(config.channels == 2, "audio channels");
+        check(config.encoding == Protocol.AUDIO_ENCODING_PCM16, "audio encoding");
+
+        byte[] pcm = new byte[]{0, 0, 1, 0, (byte) 0xff, (byte) 0xff};
+        byte[] payload = Protocol.buildAudioPayload(987654L, pcm);
+        AudioFrame frame = Protocol.parseAudioPayload(payload);
+        check(frame.ptsUs == 987654L, "audio pts");
+        check(Arrays.equals(frame.data, pcm), "audio pcm");
     }
 
     private static void byeFrame() throws Exception {

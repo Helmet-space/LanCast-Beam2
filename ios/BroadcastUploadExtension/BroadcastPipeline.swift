@@ -4,9 +4,11 @@ import CoreMedia
 final class BroadcastPipeline {
     private let queue = DispatchQueue(label: "com.lancast.broadcast.pipeline")
     private var encoder: H264Encoder?
+    private var audioConverter: AudioPCMConverter?
     private var sender: FrameSender?
     private var running = false
     private var firstFrame = true
+    private var firstAudio = true
 
     func start() {
         let host = SharedConfig.receiverHost.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -25,12 +27,21 @@ final class BroadcastPipeline {
             }
             sender.sendVideo(data: data, ptsUs: ptsUs, keyframe: keyframe)
         }
+        let audio = AudioPCMConverter()
+        audio.onConfig = { [weak sender] sampleRate, channels in
+            sender?.sendAudioConfig(sampleRate: sampleRate, channels: channels)
+        }
+        audio.onData = { [weak sender] data, ptsUs in
+            sender?.sendAudio(data: data, ptsUs: ptsUs)
+        }
         queue.async { [weak self] in
             guard let self else { return }
             self.encoder = encoder
+            self.audioConverter = audio
             self.sender = sender
             self.running = true
             self.firstFrame = true
+            self.firstAudio = true
             sender.start()
         }
     }
@@ -49,10 +60,22 @@ final class BroadcastPipeline {
         }
     }
 
+    func handleAudio(_ sampleBuffer: CMSampleBuffer) {
+        queue.async { [weak self] in
+            guard let self, self.running else { return }
+            self.audioConverter?.handle(sampleBuffer)
+            if self.firstAudio {
+                self.firstAudio = false
+                SharedConfig.setStatus("正在發送畫面與音訊…")
+            }
+        }
+    }
+
     func stop() {
         queue.sync {
             self.running = false
             self.encoder?.invalidate()
+            self.audioConverter = nil
             self.sender?.stop()
             self.encoder = nil
             self.sender = nil

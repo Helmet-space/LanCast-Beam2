@@ -30,9 +30,11 @@ LanCast 只做一件事：把發送端螢幕的 H.264 Annex-B 碼流，透過局
 |---:|---|---|---|
 | 1 | `HELLO` | sender → receiver | UTF-8 JSON |
 | 2 | `WELCOME` | receiver → sender | UTF-8 JSON |
-| 3 | `VIDEO_CONFIG` | sender → receiver | 二進位制，見 2.3 |
-| 4 | `VIDEO` | sender → receiver | 二進位制，見 2.4 |
+| 3 | `VIDEO_CONFIG` | sender → receiver | 二進位制，見 4 |
+| 4 | `VIDEO` | sender → receiver | 二進位制，見 5 |
 | 5 | `BYE` | 雙向 | UTF-8 JSON，可選 |
+| 16 | `AUDIO_CONFIG` | sender → receiver | 二進位制，見 6.1 |
+| 17 | `AUDIO` | sender → receiver | 二進位制，見 6.2 |
 
 ## 3. 握手
 
@@ -117,7 +119,51 @@ TCP 保證順序，但發送端仍應使用有界佇列：
 
 這樣可以避免「延遲越積越大」，代價是網路擁塞時短暫凍結/破圖。
 
-## 6. UDP 發現
+## 6. 音訊（可選）
+
+v1 使用**未壓縮 PCM16LE**：Android 4.2 可直接用 `AudioTrack` 播放，不需要 AAC 解碼器，避免舊機 codec 差異。代價是頻寬較高。
+
+### 6.1 AUDIO_CONFIG（type 16）
+
+```
++------------+----------+----------+
+| sampleRate | channels | encoding |
+| 4 bytes    | 4 bytes  | 4 bytes  |
++------------+----------+----------+
+```
+
+- `sampleRate`：8000–48000 Hz；目前發送端用 44100 或 48000。
+- `channels`：1（mono）或 2（stereo）。
+- `encoding`：`1` = interleaved PCM16 little-endian。
+- 必須在第一個 `AUDIO` 之前發送。格式改變時要重發。
+
+### 6.2 AUDIO（type 17）
+
+```
++----------+---------------------------+
+| ptsUs    | PCM16LE bytes             |
+| 8 bytes  | N bytes                   |
++----------+---------------------------+
+```
+
+- `ptsUs`：microseconds，主要供除錯/未來 A/V sync。
+- 一個 frame 通常是 10–40 ms 的音訊；建議 20 ms。
+- 44.1 kHz stereo 的位元率約 1.41 Mbps；mono 約 705 kbps。
+
+### 6.3 發送端音訊來源
+
+- **Android 14**：`AudioPlaybackCapture`（Android 10+）擷取其他 App 的 media/game 播放音訊，需要 `RECORD_AUDIO`。這不是麥克風。
+- **iOS 26**：ReplayKit 的 `audioApp` sample buffer，轉成 PCM16LE 後發送。
+- 部分 App 會以 `allowAudioPlaybackCapture=false` 禁止被擷取；這不是協議錯誤，發送端仍可只送畫面。
+
+### 6.4 靜音與音量
+
+- 發送端靜音（媒體音量 0）**不應**影響 playback capture；Android 的播放擷取通常在喇叭音量 stage 之前，接收端用自己的音量播放。
+- 實際行為仍依 App、OEM 音訊政策與 iOS ReplayKit 實作；請以實機測試為準。
+- **接收端音量是獨立的**：Beam 2 必須開啟音量，否則不會出聲。
+- v1 沒有 A/V sync 控制；舊解碼器會讓畫面晚於聲音，這是已知限制。
+
+## 7. UDP 發現
 
 發送端向 `255.255.255.255:47820`（以及各網絡卡的廣播地址）發送 ASCII：
 
@@ -136,13 +182,13 @@ LANCAST/1 OFFER <base64url(name)> <tcpPort> <screenW> <screenH>
 - 發送端以「來源 IP + tcpPort」去重。
 - 廣播可能被路由器/防火牆阻擋；UI 必須保留手動輸入 IP。
 
-## 7. 錯誤與關閉
+## 8. 錯誤與關閉
 
 - 任何一方可發 `BYE`，payload 例如 `{"reason":"user_stop"}`，然後關閉 TCP。
 - 接收端每次只服務一個發送端；新連線會替換舊連線。
 - 接收端 20 秒收不到任何 TCP 幀會斷開（正常碼流 30 fps，不會觸發）。
 
-## 8. 版本與相容
+## 9. 版本與相容
 
 - `v` 不匹配時，接收端可回 `WELCOME` 後關閉，或直接關閉。
 - v1 不含音訊、控制、加密。
@@ -151,10 +197,10 @@ LANCAST/1 OFFER <base64url(name)> <tcpPort> <screenW> <screenH>
 
 | type | 用途 |
 |---:|---|
-| 16 | `AUDIO_CONFIG`（未實作） |
-| 17 | `AUDIO`（未實作） |
+| 16 | `AUDIO_CONFIG`（v1 已實作） |
+| 17 | `AUDIO`（v1 已實作） |
 | 32 | `CONTROL`（未實作） |
 
-## 9. 安全提醒
+## 10. 安全提醒
 
 協議沒有認證、沒有加密，任何能連到 47821 的裝置都可以發送畫面，任何能嗅探 LAN 的裝置都可以看到碼流。僅在可信局域網使用。

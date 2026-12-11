@@ -1,5 +1,14 @@
 # Changelog
 
+## v1.2.0 — Independent audio (2026-12-11)
+
+- 新增獨立音訊：Android 14 以 `AudioPlaybackCapture` 擷取其他 App 播放音訊，iOS 以 ReplayKit `audioApp` 擷取。
+- 音訊以 PCM16LE（44.1/48 kHz、mono/stereo）經 TCP 發送，Beam 2 用 `AudioTrack` 直接播放，不需要 AAC 解碼器。
+- 發送端與接收端音量獨立；發送端靜音時，接收端仍可輸出已擷取的音訊（依 App/裝置 playback capture 政策）。
+- Android 開始投屏時請求 `RECORD_AUDIO`；拒絕仍可只投畫面。
+- 新增 `AUDIO_CONFIG`/`AUDIO` 協議、video/audio 分離佇列、音訊測試文檔。
+- 版本號 1.2.0（versionCode 3）。
+
 ## v1.1.0 — Samsung Galaxy Beam 2 Edition (2026-12-11)
 
 - 重新設計 Android 接收端與發送端介面：沉浸式狀態列、自動隱藏控制卡、步驟進度、裝置卡片、狀態卡。

@@ -11,12 +11,15 @@ final class FrameSender {
         case videoConfig = 3
         case video = 4
         case bye = 5
+        case audioConfig = 16
+        case audio = 17
     }
 
     private let host: String
     private let port: UInt16
     private let queue = DispatchQueue(label: "com.lancast.frame.sender")
-    private let maxPending = 8
+    private let maxVideoPending = 8
+    private let maxAudioPending = 24
 
     private var connection: NWConnection?
     private var ready = false
@@ -28,9 +31,13 @@ final class FrameSender {
     private var waitingForKeyframe = true
     private var generation = 0
 
-    private var pending: [Data] = []
+    private var pendingVideo: [Data] = []
+    private var pendingAudio: [Data] = []
     private var configFrame: Data?
     private var lastConfigFrame: Data?
+    private var audioConfigFrame: Data?
+    private var lastAudioConfigFrame: Data?
+    private var preferAudio = true
 
     init(host: String, port: UInt16) {
         self.host = host
@@ -57,7 +64,7 @@ final class FrameSender {
             payload.append(pps)
             self.configFrame = self.makeFrame(type: .videoConfig, payload: payload)
             self.lastConfigFrame = self.configFrame
-            self.pending.removeAll()
+            self.pendingVideo.removeAll()
             self.waitingForKeyframe = true
             self.pump()
         }
@@ -77,14 +84,43 @@ final class FrameSender {
             payload.append(keyframe ? 1 : 0)
             payload.append(data)
             let frame = self.makeFrame(type: .video, payload: payload)
-            if self.pending.count >= self.maxPending {
-                self.pending.removeAll()
+            if self.pendingVideo.count >= self.maxVideoPending {
+                self.pendingVideo.removeAll()
                 self.waitingForKeyframe = true
                 if !keyframe {
                     return
                 }
             }
-            self.pending.append(frame)
+            self.pendingVideo.append(frame)
+            self.pump()
+        }
+    }
+
+    func sendAudioConfig(sampleRate: Int, channels: Int) {
+        queue.async { [weak self] in
+            guard let self, !self.stopped else { return }
+            var payload = Data()
+            payload.appendUInt32(UInt32(clamping: sampleRate))
+            payload.appendUInt32(UInt32(clamping: channels))
+            payload.appendUInt32(1) // PCM16LE
+            self.audioConfigFrame = self.makeFrame(type: .audioConfig, payload: payload)
+            self.lastAudioConfigFrame = self.audioConfigFrame
+            self.pendingAudio.removeAll()
+            self.pump()
+        }
+    }
+
+    func sendAudio(data: Data, ptsUs: UInt64) {
+        queue.async { [weak self] in
+            guard let self, self.ready, !self.stopped, !data.isEmpty else { return }
+            var payload = Data()
+            payload.appendUInt64(ptsUs)
+            payload.append(data)
+            let frame = self.makeFrame(type: .audio, payload: payload)
+            if self.pendingAudio.count >= self.maxAudioPending {
+                self.pendingAudio.removeFirst()
+            }
+            self.pendingAudio.append(frame)
             self.pump()
         }
     }
@@ -98,8 +134,10 @@ final class FrameSender {
             self.ready = false
             self.started = false
             self.generation += 1
-            self.pending.removeAll()
+            self.pendingVideo.removeAll()
+            self.pendingAudio.removeAll()
             self.configFrame = nil
+            self.audioConfigFrame = nil
             self.connection = nil
             guard let connection = oldConnection else { return }
             if wasReady {
@@ -123,8 +161,11 @@ final class FrameSender {
         ready = false
         helloNeeded = true
         waitingForKeyframe = true
-        pending.removeAll()
+        pendingVideo.removeAll()
+        pendingAudio.removeAll()
         configFrame = lastConfigFrame
+        audioConfigFrame = lastAudioConfigFrame
+        preferAudio = true
 
         guard let nwPort = NWEndpoint.Port(rawValue: port) else {
             SharedConfig.setStatus("連線失敗：連接埠無效。")
@@ -165,7 +206,8 @@ final class FrameSender {
         ready = false
         sending = false
         waitingForKeyframe = true
-        pending.removeAll()
+        pendingVideo.removeAll()
+        pendingAudio.removeAll()
         connection?.cancel()
         connection = nil
         SharedConfig.setStatus(message)
@@ -188,11 +230,21 @@ final class FrameSender {
         if helloNeeded {
             helloNeeded = false
             frame = makeHelloFrame()
+        } else if let config = audioConfigFrame {
+            audioConfigFrame = nil
+            frame = config
         } else if let config = configFrame {
             configFrame = nil
             frame = config
-        } else if !pending.isEmpty {
-            frame = pending.removeFirst()
+        } else if preferAudio, !pendingAudio.isEmpty {
+            frame = pendingAudio.removeFirst()
+            preferAudio = false
+        } else if !pendingVideo.isEmpty {
+            frame = pendingVideo.removeFirst()
+            preferAudio = true
+        } else if !pendingAudio.isEmpty {
+            frame = pendingAudio.removeFirst()
+            preferAudio = false
         }
         guard let frame else { return }
         sending = true

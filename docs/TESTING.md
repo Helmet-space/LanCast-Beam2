@@ -79,7 +79,22 @@ adb logcat -s LanCastReceiver LanCastDecoder LanCastCapture LanCastWriter LanCas
 | H4 | 說明頁按返回或底部「返回」 | 回到原畫面，投屏狀態不中斷 |
 | H5 | 在小螢幕/4.2 設備上滾動說明頁 | 不卡頓、不崩潰、文字不重疊 |
 
-## 6. 延遲與畫質
+## 6. 音訊測試
+
+| # | 步驟 | 預期 |
+|---|---|---|
+| A1 | Android 14 開始投屏 | 系統依序要求「錄音」與「錄製或投射螢幕」 |
+| A2 | 在發送端播放 YouTube/音樂，將發送端媒體音量設為 0 | Beam 2 仍有聲音（實際依 App 是否允許 playback capture） |
+| A3 | 調整 Beam 2 音量 | 接收端音量獨立變化；發送端靜音不影響 |
+| A4 | 播放禁止被擷取的 App（例如部分 DRM/通話） | 只有畫面、沒有聲音；不崩潰 |
+| A5 | 拒絕「錄音」權限 | 仍可只投畫面 |
+| A6 | 連續播放 10 分鐘 | 音訊不中斷、不爆音；延遲可接受 |
+| A7 | iOS ReplayKit 廣播 | `audioApp` 有音訊時 Beam 2 出聲；麥克風不被使用 |
+| A8 | 停止/重連 | 音訊停止，重新開始後恢復 |
+
+> v1 沒有精確 A/V sync；Beam 2 解碼慢時聲音可能領先畫面，屬已知限制。
+
+## 7. 延遲與畫質
 
 - 用手機秒錶/網頁計時器同時出現在發送端與接收端，拍照計算差值。
 - 目標：
@@ -88,7 +103,7 @@ adb logcat -s LanCastReceiver LanCastDecoder LanCastCapture LanCastWriter LanCas
 - 若延遲持續增長：檢查 `StreamWriter` 是否滿佇列、Wi-Fi 是否擁塞、接收端解碼是否報錯。
 - 若破圖：確認 config 在 IDR 前發送、SPS/PPS 正確、接收端沒有在中途丟 P 幀後繼續解碼（本實作會等 keyframe）。
 
-## 7. 協議自測
+## 8. 協議自測
 
 不需要裝置，驗證幀格式與 config 編解碼：
 
@@ -100,7 +115,7 @@ Set-ExecutionPolicy -Scope Process Bypass
 
 預期輸出 `ALL PROTOCOL TESTS PASSED`。
 
-## 8. PC 探針（可選）
+## 9. PC 探針（可選）
 
 在 PC 上模擬接收端，方便在沒有 4.2 裝置時驗證 Android/iOS 發送端：
 
@@ -116,7 +131,7 @@ python tools\probe_receiver.py --out capture.h264
 ffplay -f h264 capture.h264
 ```
 
-## 9. 故障排查
+## 10. 故障排查
 
 | 現象 | 可能原因 | 處理 |
 |---|---|---|
@@ -130,7 +145,7 @@ ffplay -f h264 capture.h264
 | iOS 擴充功能被殺 | 記憶體超 50MB | 降低解析度/位元速率；確認沒有保留大 buffer |
 | 畫面比例錯誤 | 未收到 output format | 重啟接收端；確認 config 寬高 |
 
-## 10. 驗收標準
+## 11. 驗收標準
 
 - Android 4.2 能連續接收 Android 14 畫面 ≥10 分鐘，無崩潰。
 - Android 4.2 能連續接收 iOS 26 畫面 ≥10 分鐘，無擴充功能被系統殺。

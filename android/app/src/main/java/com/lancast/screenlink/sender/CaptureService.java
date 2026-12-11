@@ -1,6 +1,7 @@
 package com.lancast.screenlink.sender;
 
 import android.annotation.TargetApi;
+import android.Manifest;
 import android.app.Activity;
 import android.app.Notification;
 import android.app.NotificationChannel;
@@ -9,6 +10,7 @@ import android.app.PendingIntent;
 import android.app.Service;
 import android.content.Context;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.content.pm.ServiceInfo;
 import android.hardware.display.DisplayManager;
 import android.hardware.display.VirtualDisplay;
@@ -69,6 +71,7 @@ public final class CaptureService extends Service {
     private MediaProjection projection;
     private VirtualDisplay virtualDisplay;
     private MediaCodec encoder;
+    private volatile AudioCapture audioCapture;
     private Surface inputSurface;
     private final Object cleanupLock = new Object();
 
@@ -207,6 +210,7 @@ public final class CaptureService extends Service {
             w.start();
             broadcastState(STATE_STREAMING, "正在投屏 " + size[0] + "x" + size[1]
                     + " 到 " + host);
+            startAudioCapture(projection, w);
             drainEncoder(w, size[0], size[1]);
         } catch (Throwable t) {
             if (running) {
@@ -217,6 +221,40 @@ public final class CaptureService extends Service {
             cleanup();
             broadcastState(STATE_STOPPED, "投屏已停止");
             stopSelf();
+        }
+    }
+
+    @TargetApi(29)
+    private void startAudioCapture(MediaProjection projection, StreamWriter writer) {
+        if (Build.VERSION.SDK_INT < 29) {
+            broadcastState(STATE_STREAMING, "正在投屏（此系統版本不支援音訊）");
+            return;
+        }
+        if (Build.VERSION.SDK_INT >= 23
+                && checkSelfPermission(Manifest.permission.RECORD_AUDIO)
+                != PackageManager.PERMISSION_GRANTED) {
+            Log.i(TAG, "RECORD_AUDIO not granted; video-only");
+            broadcastState(STATE_STREAMING, "正在投屏（未授權錄音，無聲）");
+            return;
+        }
+        AudioCapture capture = new AudioCapture(projection, writer, new AudioCapture.Listener() {
+            @Override
+            public void onAudioStarted() {
+                if (running) {
+                    broadcastState(STATE_STREAMING, "正在投屏（含音訊）");
+                }
+            }
+
+            @Override
+            public void onAudioError(String message) {
+                Log.w(TAG, "Audio capture: " + message);
+                if (running) {
+                    broadcastState(STATE_STREAMING, "正在投屏（音訊不可用）");
+                }
+            }
+        });
+        if (capture.start()) {
+            audioCapture = capture;
         }
     }
 
@@ -485,6 +523,11 @@ public final class CaptureService extends Service {
             } catch (Throwable ignored) {
             }
             encoder = null;
+        }
+        AudioCapture capture = audioCapture;
+        audioCapture = null;
+        if (capture != null) {
+            capture.stop();
         }
         if (inputSurface != null) {
             try {

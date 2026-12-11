@@ -7,6 +7,8 @@ import android.os.Looper;
 import android.util.Base64;
 import android.util.Log;
 
+import com.lancast.screenlink.protocol.AudioConfig;
+import com.lancast.screenlink.protocol.AudioFrame;
 import com.lancast.screenlink.protocol.Protocol;
 import com.lancast.screenlink.protocol.VideoConfig;
 import com.lancast.screenlink.protocol.VideoFrame;
@@ -47,6 +49,7 @@ public final class ReceiverServer {
 
     private final Context context;
     private final VideoDecoder decoder;
+    private final AudioPlayer audioPlayer = new AudioPlayer();
     private final Listener listener;
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private final int streamPort;
@@ -121,6 +124,7 @@ public final class ReceiverServer {
                 client = null;
             }
         }
+        audioPlayer.release();
         if (acceptThread != null) {
             acceptThread.interrupt();
             acceptThread = null;
@@ -299,6 +303,7 @@ public final class ReceiverServer {
         public void run() {
             boolean connected = false;
             try {
+                audioPlayer.reset();
                 socket.setSoTimeout(20000);
                 DataInputStream in = new DataInputStream(
                         new BufferedInputStream(socket.getInputStream(), 64 * 1024));
@@ -342,6 +347,12 @@ public final class ReceiverServer {
                     } else if (frame.type == Protocol.TYPE_VIDEO) {
                         VideoFrame video = Protocol.parseVideoPayload(frame.payload);
                         decoder.queueVideo(video.data, video.ptsUs, video.keyframe);
+                    } else if (frame.type == Protocol.TYPE_AUDIO_CONFIG) {
+                        AudioConfig config = Protocol.parseAudioConfig(frame.payload);
+                        audioPlayer.configure(config);
+                    } else if (frame.type == Protocol.TYPE_AUDIO) {
+                        AudioFrame audio = Protocol.parseAudioPayload(frame.payload);
+                        audioPlayer.queueAudio(audio);
                     } else if (frame.type == Protocol.TYPE_BYE) {
                         break;
                     }
@@ -355,6 +366,7 @@ public final class ReceiverServer {
                     Log.e(TAG, "Client handler failed", t);
                 }
             } finally {
+                audioPlayer.reset();
                 close();
                 synchronized (clientLock) {
                     if (client == this) {

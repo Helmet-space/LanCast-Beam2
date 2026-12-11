@@ -32,7 +32,7 @@ import java.util.List;
 @TargetApi(21)
 public final class SenderActivity extends Activity {
     private static final int REQ_CAPTURE = 1001;
-    private static final int REQ_NOTIFICATION = 1002;
+    private static final int REQ_PERMISSIONS = 1002;
     private static final String PREFS = "lancast";
     private static final String PREF_HOST = "last_host";
     private static final String PREF_PORT = "last_port";
@@ -387,12 +387,24 @@ public final class SenderActivity extends Activity {
         SharedPreferences prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
         prefs.edit().putString(PREF_HOST, host).putInt(PREF_PORT, port).apply();
 
+        List<String> missing = new ArrayList<String>();
+        if (Build.VERSION.SDK_INT >= 23
+                && checkSelfPermission(Manifest.permission.RECORD_AUDIO)
+                != PackageManager.PERMISSION_GRANTED) {
+            missing.add(Manifest.permission.RECORD_AUDIO);
+        }
         if (Build.VERSION.SDK_INT >= 33
                 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)
                 != PackageManager.PERMISSION_GRANTED) {
+            missing.add(Manifest.permission.POST_NOTIFICATIONS);
+        }
+        if (!missing.isEmpty()) {
             pendingCapture = true;
-            requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS},
-                    REQ_NOTIFICATION);
+            if (Build.VERSION.SDK_INT >= 23) {
+                requestPermissions(missing.toArray(new String[missing.size()]), REQ_PERMISSIONS);
+            } else {
+                launchProjection(host, port);
+            }
             return;
         }
         launchProjection(host, port);
@@ -456,7 +468,7 @@ public final class SenderActivity extends Activity {
     public void onRequestPermissionsResult(int requestCode, String[] permissions,
                                            int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
-        if (requestCode == REQ_NOTIFICATION) {
+        if (requestCode == REQ_PERMISSIONS) {
             boolean shouldStart = pendingCapture;
             pendingCapture = false;
             if (shouldStart) {

@@ -35,7 +35,9 @@ public final class StreamWriter {
     private final String host;
     private final int port;
     private final Listener listener;
-    private final ArrayBlockingQueue<Packet> queue = new ArrayBlockingQueue<Packet>(10);
+    /** Video is bounded separately so audio cannot evict a video keyframe. */
+    private final ArrayBlockingQueue<Packet> videoQueue = new ArrayBlockingQueue<Packet>(8);
+    private final ArrayBlockingQueue<Packet> audioQueue = new ArrayBlockingQueue<Packet>(24);
     private final AtomicBoolean keyframeNeeded = new AtomicBoolean(true);
     private final AtomicBoolean failureReported = new AtomicBoolean(false);
 
@@ -134,11 +136,11 @@ public final class StreamWriter {
         }
         byte[] payload = Protocol.buildVideoConfig(width, height, csd0, csd1);
         Packet packet = new Packet(Protocol.TYPE_VIDEO_CONFIG, payload);
-        if (!queue.offer(packet)) {
-            queue.clear();
+        if (!videoQueue.offer(packet)) {
+            videoQueue.clear();
             awaitKeyframe = true;
             keyframeNeeded.set(true);
-            queue.offer(packet);
+            videoQueue.offer(packet);
         }
         Log.i(TAG, "Queued codec config " + width + "x" + height
                 + " csd0=" + (csd0 == null ? 0 : csd0.length)
@@ -157,13 +159,40 @@ public final class StreamWriter {
         }
         byte[] payload = Protocol.buildVideoPayload(ptsUs, keyframe, data);
         Packet packet = new Packet(Protocol.TYPE_VIDEO, payload);
-        if (!queue.offer(packet)) {
-            queue.clear();
+        if (!videoQueue.offer(packet)) {
+            videoQueue.clear();
             awaitKeyframe = true;
             keyframeNeeded.set(true);
-            if (keyframe && queue.offer(packet)) {
+            if (keyframe && videoQueue.offer(packet)) {
                 awaitKeyframe = false;
             }
+        }
+    }
+
+    /** Must be called before the first audio frame. */
+    public void sendAudioConfig(int sampleRate, int channels) {
+        if (!running) {
+            return;
+        }
+        byte[] payload = Protocol.buildAudioConfig(sampleRate, channels,
+                Protocol.AUDIO_ENCODING_PCM16);
+        Packet packet = new Packet(Protocol.TYPE_AUDIO_CONFIG, payload);
+        if (!audioQueue.offer(packet)) {
+            audioQueue.clear();
+            audioQueue.offer(packet);
+        }
+    }
+
+    /** Queues interleaved PCM16LE audio; drops the oldest block if the LAN is behind. */
+    public void sendAudio(byte[] data, long ptsUs) {
+        if (!running || data == null || data.length == 0) {
+            return;
+        }
+        Packet packet = new Packet(Protocol.TYPE_AUDIO,
+                Protocol.buildAudioPayload(ptsUs, data));
+        if (!audioQueue.offer(packet)) {
+            audioQueue.poll();
+            audioQueue.offer(packet);
         }
     }
 
@@ -192,12 +221,24 @@ public final class StreamWriter {
             }
         }
         thread = null;
+        videoQueue.clear();
+        audioQueue.clear();
     }
 
     private void writeLoop() {
         try {
             while (running) {
-                Packet packet = queue.poll(500, TimeUnit.MILLISECONDS);
+                // Prefer audio slightly so a busy video stream cannot starve it.
+                Packet packet = audioQueue.poll();
+                if (packet == null) {
+                    packet = videoQueue.poll();
+                }
+                if (packet == null) {
+                    packet = audioQueue.poll(10, TimeUnit.MILLISECONDS);
+                }
+                if (packet == null) {
+                    packet = videoQueue.poll(10, TimeUnit.MILLISECONDS);
+                }
                 if (packet == null) {
                     continue;
                 }

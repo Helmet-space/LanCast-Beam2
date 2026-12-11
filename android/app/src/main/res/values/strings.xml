@@ -56,11 +56,11 @@
     <string name="stop_scanning">停止搜尋</string>
     <string name="start_casting">開始投屏</string>
     <string name="stop_casting">停止投屏</string>
-    <string name="sender_status_initial">接收端開啟 LanCast 後，輸入畫面顯示的 IP 即可開始。</string>
-    <string name="sender_help">說明：Android 14 會彈出「錄製或投射螢幕」授權，選擇「整個螢幕」。投屏期間本應用會在通知列顯示前景服務；點「停止投屏」或通知中的「停止」即可結束。接收端與發送端必須在同一 Wi-Fi／局域網，且路由器未開啟 AP 隔離。</string>
+    <string name="sender_status_initial">接收端開啟 LanCast 後，輸入畫面顯示的 IP 即可開始。允許「錄音」只用於擷取 App 播放音訊，不會開啟麥克風。</string>
+    <string name="sender_help">說明：Android 14 會依序要求「錄音」與「錄製或投射螢幕」授權。允許錄音可擷取其他 App 播放的音訊（部分 App 可選擇不被擷取）；拒絕則只投畫面。發送端靜音不影響已擷取音訊，接收端請開音量。投屏期間本應用會在通知列顯示前景服務；點「停止投屏」或通知中的「停止」即可結束。</string>
     <string name="sender_help_banner_title">第一次使用？</string>
     <string name="sender_help_banner_subtitle">查看 3 步設定與常見問題</string>
-    <string name="sender_footer">LanCast Beam2 v1.1.0 · 只在你的局域網內傳輸</string>
+    <string name="sender_footer">LanCast Beam2 v1.2.0 · 只在你的局域網內傳輸</string>
     <string name="sender_port_hint">47821</string>
     <string name="sender_ip_label">接收端 IP</string>
     <string name="receiver_ip_hint">例如 192.168.1.23</string>
@@ -82,10 +82,15 @@
     <string name="help_check_title">連不上？先檢查這些</string>
     <string name="help_check_body">• 兩台裝置在同一個 Wi-Fi／局域網\n• 路由器沒有開啟 AP 隔離\n• 接收端停留在 LanCast 接收頁面\n• 防火牆／防毒沒有阻擋 TCP 47821、UDP 47820\n• iOS 已允許「本地網路」\n• 兩台裝置沒有使用 VPN 或不同網段</string>
     <string name="help_faq_title">常見問題</string>
-    <string name="help_faq_body">• 搜尋不到：手動輸入 IP，或關閉 AP 隔離。\n• 連上但黑屏：等 2 秒讓 keyframe 到達；仍黑屏請重啟接收端。\n• 畫面延遲：Android 4.2 解碼器會緩衝數幀，300–800 ms 屬正常。\n• 畫面花屏：網絡丟幀，解碼器會在下一個 keyframe 恢復。\n• 無法安裝：確認允許未知來源；Android 4.2 需要 API 17 以上。</string>
+    <string name="help_faq_body">• 搜尋不到：手動輸入 IP，或關閉 AP 隔離。\n• 連上但黑屏：等 2 秒讓 keyframe 到達；仍黑屏請重啟接收端。\n• 畫面延遲：Android 4.2 解碼器會緩衝數幀，300–800 ms 屬正常。\n• 畫面花屏：網絡丟幀，解碼器會在下一個 keyframe 恢復。\n• 無法安裝：確認允許未知來源；Android 4.2 需要 API 17 以上。
+• 沒有聲音：確認發送端已允許「錄音」；部分影音 App 會禁止被擷取；接收端音量要開啟。
+• 「錄音」權限只用於 Android 的播放音訊擷取，LanCast 不會錄製麥克風。
+• 發送端靜音後還有聲音嗎？Android 的播放擷取通常發生在喇叭音量之前，因此接收端仍可播放；實際仍依 App/裝置音訊政策。</string>
     <string name="help_tips_title">小技巧</string>
-    <string name="help_tips_body">• 接收端保持螢幕常亮，並關閉省電模式。\n• 發送端與接收端盡量靠近路由器，使用 5 GHz Wi-Fi。\n• 投屏前關閉 VPN。\n• 舊設備解碼能力有限，解析度會自動限制在 720p 等級。</string>
-    <string name="help_footer">LanCast Beam2 v1.1.0 · 為 Samsung Galaxy Beam 2 而設</string>
+    <string name="help_tips_body">• 接收端保持螢幕常亮，並關閉省電模式。\n• 發送端與接收端盡量靠近路由器，使用 5 GHz Wi-Fi。\n• 投屏前關閉 VPN。\n• 舊設備解碼能力有限，解析度會自動限制在 720p 等級。
+• 音訊使用 PCM16 44.1 kHz 立體聲，約 1.4 Mbps；若 Wi-Fi 較慢，可先只投畫面。
+• 發送端靜音不影響接收端音量；請把 Beam 2 音量調高。</string>
+    <string name="help_footer">LanCast Beam2 v1.2.0 · 為 Samsung Galaxy Beam 2 而設</string>
     <string name="help_back">返回</string>
     <string name="help_close">關閉</string>
 </resources>

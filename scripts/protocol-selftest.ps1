@@ -32,6 +32,8 @@ if (-not $jdk) { throw "找不到 JDK。请安装 JDK 17 或传 -JdkHome。" }
 
 New-Item -ItemType Directory -Force -Path $build | Out-Null
 $sources = @(
+    (Join-Path $protocol "AudioConfig.java"),
+    (Join-Path $protocol "AudioFrame.java"),
     (Join-Path $protocol "Protocol.java"),
     (Join-Path $protocol "VideoConfig.java"),
     (Join-Path $protocol "VideoFrame.java"),

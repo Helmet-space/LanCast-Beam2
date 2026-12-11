@@ -12,7 +12,7 @@
 因此協議選擇 **TCP + H.264 Annex-B + 有界丟幀**，而不是 WebRTC：
 - 優點：實作簡單、跨 Android/iOS 容易、無需 STUN/TURN、在 LAN 上可靠。
 - 缺點：沒有內建擁塞控制/抗丟包；TCP 隊頭阻塞會增加延遲，所以用有界佇列 + 丟到下一 keyframe 控制。
-- v1 不含音訊/控制；先把「畫面能看」做穩。
+- v1 先做穩畫面；v1.2 加入獨立 PCM 音訊（無精確 A/V sync），控制仍未實作。
 
 ## 2. Android 接收端
 
@@ -23,7 +23,8 @@ MainActivity (UI thread)
  │   ├─ acceptThread ──► ClientHandler (one per sender)
  │   │     ├─ read HELLO, send WELCOME
  │   │     ├─ read VIDEO_CONFIG ──► VideoDecoder.configure()
- │   │     └─ read VIDEO ────────► VideoDecoder.queueVideo()
+ │   │     ├─ read VIDEO ────────► VideoDecoder.queueVideo()
+ │   │     └─ read AUDIO_CONFIG/AUDIO ──► AudioPlayer
  │   └─ discoveryThread ──► UDP 47820 responder
  └─ VideoDecoder (dedicated thread)
        ├─ command queue (config/surface/video/reset)
@@ -73,7 +74,8 @@ SenderActivity
       ├─ registerCallback()      ── Android 14 要求
       ├─ VirtualDisplay(AUTO_MIRROR) → Encoder Surface
       ├─ MediaCodec H.264 encoder (Baseline/Level 3.1)
-      └─ drainEncoder() → StreamWriter.sendConfig/sendVideo()
+      ├─ AudioPlaybackCapture → PCM16 (optional, API 29+)
+      └─ drainEncoder()/AudioCapture → StreamWriter
 ```
 
 ### 3.1 Android 14 時序（關鍵）
@@ -106,7 +108,7 @@ h = even(floor(screenH * scale))
 - 首選 `AVCProfileBaseline` + `AVCLevel31`；若 `configure()` 拋異常，釋放並用預設 profile/level 重試。
 - `KEY_I_FRAME_INTERVAL = 2` 秒，保證丟幀/重連後 2 秒內恢復。
 - 若 encoder 沒有在 output format 提供 `csd-0/csd-1`，從第一個 IDR 的 Annex-B NAL 中提取 SPS/PPS，再發 config。
-- `StreamWriter` 佇列 10 幀；滿了清空並要求 sync frame（`PARAMETER_KEY_REQUEST_SYNC_FRAME`）。
+- `StreamWriter` 將 video/audio 分成兩個有界佇列；video 滿了清空並要求 sync frame，audio 滿了丟最舊的一塊，避免音訊被影片 keyframe 擠掉。
 
 ### 3.4 前景服務與通知
 
@@ -125,8 +127,9 @@ LanCast App
       │    ├─ AVCC → Annex-B
       │    └─ 提取 SPS/PPS → VIDEO_CONFIG
       └─ FrameSender (Network.framework NWConnection TCP)
-           ├─ 有界 pending queue
-           └─ HELLO → WELCOME(忽略) → CONFIG/VIDEO
+           ├─ video/audio 分開的有界 queue
+           ├─ AudioPCMConverter：ReplayKit audioApp → PCM16LE
+           └─ HELLO → WELCOME(忽略) → CONFIG/VIDEO/AUDIO
 ```
 
 ### 4.1 為什麼用 ReplayKit 擴充功能
@@ -156,6 +159,7 @@ iOS 14+ 連 LAN 需要本地網路權限。ReplayKit 擴充功能不一定能自
 | 發送端擷取 + 編碼 | 20–50 ms |
 | TCP 傳輸 | 5–30 ms |
 | 接收端解碼 | 30–100 ms（新裝置） |
+| 音訊緩衝 | 20–120 ms（無精確同步） |
 | Android 4.2 解碼器內部緩衝 | 100–500 ms |
 | 顯示 | 16–50 ms |
 
