@@ -43,7 +43,7 @@ LanCast 是一套「新手機 → 舊 Android 顯示器」的局域網投屏工�
 
 ## 為什麼是 Beam 2
 
-Samsung Galaxy Beam 2（SM-G3858）是 2014 年中國移動推出的投影手機：
+Samsung Galaxy Beam 2（SM-G3858）是 2014 年Samsung推出的投影手機：
 
 | 項目 | 規格 |
 |---|---|
